@@ -643,15 +643,32 @@
   }
 
   // ---------- storage ----------
+  // window.storage only exists inside Claude's artifact sandbox. When this file is hosted
+  // elsewhere (GitHub Pages, opened locally, etc.) it's just a normal webpage, so fall back
+  // to the browser's own localStorage — otherwise nothing would ever actually save.
+  const hasNativeStorage = (typeof window.storage !== 'undefined') && window.storage && typeof window.storage.get === 'function';
+
   async function safeGet(key, fallback){
     try{
-      const res = await window.storage.get(key, false);
-      if(res && typeof res.value === 'string'){ try{ return JSON.parse(res.value); }catch(e){ return fallback; } }
-      return fallback;
+      if(hasNativeStorage){
+        const res = await window.storage.get(key, false);
+        if(res && typeof res.value === 'string'){ try{ return JSON.parse(res.value); }catch(e){ return fallback; } }
+        return fallback;
+      }
+      const raw = localStorage.getItem('msceline:' + key);
+      if(raw === null) return fallback;
+      try{ return JSON.parse(raw); }catch(e){ return fallback; }
     }catch(e){ return fallback; }
   }
   async function safeSet(key, value){
-    try{ await window.storage.set(key, JSON.stringify(value), false); return true; }catch(e){ return false; }
+    try{
+      if(hasNativeStorage){
+        await window.storage.set(key, JSON.stringify(value), false);
+      } else {
+        localStorage.setItem('msceline:' + key, JSON.stringify(value));
+      }
+      return true;
+    }catch(e){ return false; }
   }
   const saveDashboard = async () => { await safeSet('dashboard-data', { schedule: state.schedule, reminders: state.reminders, links: state.links }); queueAutoSync(); };
   const saveEvents = async () => { await safeSet('calendar-events', state.events); queueAutoSync(); };
