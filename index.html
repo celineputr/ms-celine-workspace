@@ -1447,7 +1447,10 @@
   });
 
   // ================= GOOGLE SHEETS SYNC =================
-  let syncConfig = { url: '', autoSync: false, lastSync: null };
+  // Baked into the file itself so it shows up the same way in any browser/profile/tab,
+  // regardless of which localStorage bucket that combination happens to use.
+  const DEFAULT_SHEETS_URL = 'https://script.google.com/macros/s/AKfycbze2nfqroXTuyBZhc3seoEpsaQ6b93SJI96XLfhqjWFBWW5ogzbEmw3UB6y6msX34OA/exec';
+  let syncConfig = { url: DEFAULT_SHEETS_URL, autoSync: false, lastSync: null };
   let syncDebounceTimer = null;
 
   function setSyncStatus(msg, isError){
@@ -1574,7 +1577,7 @@
       safeGet('students-data', []),
       safeGet('inspiration-data', []),
       safeGet('journal-data', []),
-      safeGet('sheets-sync-config', { url:'', autoSync:false, lastSync:null })
+      safeGet('sheets-sync-config', { url: DEFAULT_SHEETS_URL, autoSync:false, lastSync:null })
     ]);
     const hasSavedSchedule = dash && dash.schedule && Object.values(dash.schedule).some(day => Array.isArray(day) && day.length);
     state.schedule = hasSavedSchedule ? dash.schedule : DEFAULT_SCHEDULE;
@@ -1586,7 +1589,8 @@
     state.students = Array.isArray(students) ? students : [];
     state.inspiration = Array.isArray(inspiration) ? inspiration : [];
     state.journal = Array.isArray(journal) ? journal : [];
-    syncConfig = syncCfg && typeof syncCfg === 'object' ? syncCfg : { url:'', autoSync:false, lastSync:null };
+    syncConfig = syncCfg && typeof syncCfg === 'object' ? syncCfg : { url: DEFAULT_SHEETS_URL, autoSync:false, lastSync:null };
+    if(!syncConfig.url) syncConfig.url = DEFAULT_SHEETS_URL;
     $('sheetsUrl').value = syncConfig.url || '';
     $('autoSyncToggle').checked = !!syncConfig.autoSync;
     updateSyncTag();
